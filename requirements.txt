@@ -1,0 +1,4 @@
+httpx>=0.27,<1
+pydantic>=2.7,<3
+playwright>=1.49,<2
+patchright>=1.50,<2
