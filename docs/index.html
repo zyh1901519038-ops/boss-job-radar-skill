@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOSS 岗位智能监控 Skill — 面向 AI Agent 的轻量招聘雷达工作台</title>
+  <meta name="description" content="面向 Orca / Claude Code / Codex / Antigravity 的开源 BOSS 直聘岗位监控 Agent Skill：接口直连优先、12 薪标准化、SQLite 去重与今日新增打标。" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e5e7eb;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --term-bg: #0f172a;
+      --term-border: #1e293b;
+      --radius-sm: 6px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Header ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      padding: 10px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--text);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+    .badge-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .badge-accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: var(--surface-muted);
+      border-color: var(--border-strong);
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #fff;
+    }
+    .btn-dark {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+    .btn-dark:hover {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #fff;
+    }
+    .btn-sm {
+      height: 32px;
+      padding: 0 11px;
+      font-size: 12px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 52px 0 36px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+    }
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      max-width: 860px;
+    }
+    .hero-desc {
+      margin: 0 0 26px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      max-width: 760px;
+    }
+    .install-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      max-width: 680px;
+      box-shadow: var(--shadow-xs);
+      margin-bottom: 28px;
+    }
+    .install-cmd-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      overflow-x: auto;
+    }
+    .install-prompt {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .install-cmd {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-xs);
+    }
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .metric-label {
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .metric-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ── Sections ── */
+    .section {
+      padding: 28px 0 40px;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .section-sub {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* ── Sandbox Panel ── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .sandbox-controls {
+      display: grid;
+      grid-template-columns: 190px 1fr 220px auto;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .input, .select {
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Terminal */
+    .terminal-box {
+      background: var(--term-bg);
+      color: #e2e8f0;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--term-border);
+      font-size: 11.5px;
+      color: #94a3b8;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .terminal-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .terminal-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #334155;
+      display: inline-block;
+    }
+    .terminal-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .terminal-body {
+      padding: 14px 18px;
+      min-height: 158px;
+      max-height: 240px;
+      overflow-y: auto;
+      line-height: 1.65;
+    }
+    .log-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-cmd { color: #f8fafc; font-weight: 600; }
+    .log-info { color: #38bdf8; }
+    .log-ok { color: #34d399; }
+    .log-warn { color: #fbbf24; }
+    .log-err { color: #f87171; }
+    .log-muted { color: #94a3b8; }
+
+    /* Table Toolbar & Alert */
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #fcfcfd;
+      flex-wrap: wrap;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .filter-select {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .summary-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--surface-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .export-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .expired-banner {
+      display: none;
+      margin: 16px 20px 0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: #92400e;
+      font-size: 13px;
+    }
+    .expired-banner.show { display: block; }
+    .expired-banner code {
+      font-family: var(--font-mono);
+      background: rgba(217, 119, 6, 0.12);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table.job-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    table.job-table th {
+      padding: 11px 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.job-table td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.job-table tbody tr:last-child td { border-bottom: none; }
+    table.job-table tbody tr:hover { background: #f8fafc; }
+
+    .tag-new {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      color: var(--success);
+      white-space: nowrap;
+    }
+    .tag-old {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .job-title-link {
+      font-weight: 600;
+      color: var(--text);
+      display: inline-block;
+      margin-bottom: 2px;
+    }
+    .job-title-link:hover { color: var(--accent); }
+    .job-meta-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .salary-std {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .salary-raw {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .skill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .skill-chip {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .hr-cell {
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+    .hr-time {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* ── Platform Tabs ── */
+    .tabs-bar {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px 0;
+      border-bottom: 1px solid var(--border);
+      background: #fcfcfd;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 9px 14px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+    .tab-content {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .code-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+    .code-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .code-pre {
+      margin: 0;
+      padding: 14px;
+      background: var(--term-bg);
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    /* ── Architecture & Compliance Grid ── */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-xs);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+    .card p {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .tree-pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--text);
+      overflow-x: auto;
+    }
+    .step-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .step-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .step-item strong { color: var(--text); }
+
+    /* ── Footer ── */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 24px 0;
+      margin-top: 24px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ── PRD Modal ── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog {
+      width: min(1060px, 100%);
+      height: min(86vh, 840px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #fcfcfd;
+      gap: 12px;
+    }
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-body {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    .prd-toc {
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      background: #f8fafc;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .prd-toc-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .prd-toc-btn:hover { background: var(--surface-muted); color: var(--text); }
+    .prd-toc-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .prd-content {
+      padding: 24px 28px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.72;
+    }
+    .prd-content h2 {
+      margin: 24px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 17px;
+      color: var(--text);
+    }
+    .prd-content h2:first-child { margin-top: 0; }
+    .prd-content h3 {
+      margin: 16px 0 6px;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .prd-content ul { padding-left: 20px; margin: 6px 0 12px; }
+    .prd-content li { margin-bottom: 5px; }
+    .prd-content code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface-muted);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+    .prd-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 12.5px;
+    }
+    .prd-table th, .prd-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .prd-table th {
+      background: #f8fafc;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 200;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sandbox-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tab-content { grid-template-columns: 1fr; }
+      .arch-grid { grid-template-columns: 1fr; }
+      .modal-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .prd-toc {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 10px 12px;
+      }
+      .prd-toc-btn { white-space: nowrap; }
+    }
+    @media (max-width: 600px) {
+      .container { padding: 0 16px; }
+      .metrics-grid { grid-template-columns: 1fr; }
+      .sandbox-controls { grid-template-columns: 1fr; }
+      .install-card { flex-direction: column; align-items: stretch; }
+      .prd-content { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="12" x2="18.5" y2="5.5"></line>
+          </svg>
+        </span>
+        <span class="brand-name">BOSS 岗位智能监控 Skill</span>
+        <div class="badge-group">
+          <span class="badge badge-accent">Agent Skill</span>
+          <span class="badge">122 城</span>
+          <span class="badge">开源 MIT</span>
+        </div>
+      </div>
+      <nav class="nav-actions" aria-label="主导航">
+        <button type="button" class="btn btn-primary" id="openPrdBtn">查看需求文档 (PRD)</button>
+        <a class="btn" href="https://github.com/zyh1901519038-ops/boss-job-radar-skill" target="_blank" rel="noopener noreferrer">GitHub 源码</a>
+        <a class="btn" href="https://boss-job-radar.onrender.com" target="_blank" rel="noopener noreferrer">完整 Web 看板 Demo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero 区 -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span class="dot-live"></span>
+          <span>开放标准 SKILL.md · 零后端常驻 · 默认演练范围：全国 · AI 应用</span>
+        </div>
+        <h1>一条命令或一句自然语言，构建你的 AI 岗位增量雷达</h1>
+        <p class="hero-desc">
+          面向 Orca、Claude Code、Codex 与 Antigravity 的自包含 BOSS 直聘岗位监控 Skill。优先复用本地会话直连搜索接口，自动解码私有区薪资字体并统一折算为 12 薪口径，结合 SQLite 去重打标「今日新增」，一键输出 Markdown / JSON / CSV。
+        </p>
+
+        <div class="install-card">
+          <div class="install-cmd-wrap">
+            <span class="install-prompt">$</span>
+            <code class="install-cmd" id="installCmd">npx skills add zyh1901519038-ops/boss-job-radar-skill</code>
+          </div>
+          <button type="button" class="btn btn-dark btn-sm" id="copyInstallBtn">复制安装命令</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-value">122+</div>
+            <div class="metric-label">覆盖城市</div>
+            <div class="metric-sub">全国 + 121 城真实编码，区县自动回退联合检索</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">1.6s</div>
+            <div class="metric-label">接口采集耗时</div>
+            <div class="metric-sub">.session.json 15 分钟 TTL 内纯 httpx 直连</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">12 薪</div>
+            <div class="metric-label">自动折算</div>
+            <div class="metric-sub">月薪 / 多薪 / 年薪 / 日薪统一折算标准 K/月</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value">4 大</div>
+            <div class="metric-label">Agent 平台兼容</div>
+            <div class="metric-sub">Orca / Claude Code / Codex / Antigravity</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 交互式 Agent Skill 演练台 -->
+    <section class="section" id="sandbox">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Interactive Sandbox</div>
+            <h2 class="section-title">交互式 Agent Skill 演练台</h2>
+            <p class="section-sub">无需本地安装即可在线体验 <code>check-session → collect → 清洗折算 → SQLite 去重打标 → 多格式导出</code> 完整工作流。</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <!-- 控制栏 -->
+          <div class="sandbox-controls">
+            <div class="field">
+              <label for="cityInput">目标城市 / 自定义区县</label>
+              <input id="cityInput" class="input" list="cityOptions" value="全国" placeholder="如：全国、上海、宜宾、昆山" />
+              <datalist id="cityOptions">
+                <option value="全国"></option>
+                <option value="北京"></option>
+                <option value="上海"></option>
+                <option value="深圳"></option>
+                <option value="杭州"></option>
+                <option value="成都"></option>
+                <option value="南京"></option>
+                <option value="苏州"></option>
+                <option value="广州"></option>
+                <option value="宜宾"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="keywordInput">岗位关键词</label>
+              <input id="keywordInput" class="input" value="AI 应用" placeholder="输入关键词，例如：AI 应用、Agent 开发" />
+            </div>
+            <div class="field">
+              <label for="scenarioSelect">演练场景</label>
+              <select id="scenarioSelect" class="select">
+                <option value="standard">标准采集演练</option>
+                <option value="incremental">模拟增量新批次</option>
+                <option value="expired">模拟登录态过期提醒</option>
+              </select>
+            </div>
+            <div>
+              <button type="button" class="btn btn-primary" id="runSkillBtn" style="height:38px; padding:0 18px; width:100%;">运行 Skill 命令</button>
+            </div>
+          </div>
+
+          <!-- 实时模拟终端 -->
+          <div class="terminal-box" aria-live="polite">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span></span><span></span><span></span>
+                <span style="width:auto;height:auto;background:none;margin-left:6px;">boss_radar.py — 模拟执行终端</span>
+              </div>
+              <div class="terminal-status" id="terminalStatus">状态：就绪</div>
+            </div>
+            <div class="terminal-body" id="terminalBody"></div>
+          </div>
+
+          <!-- 登录态过期合规提示条 -->
+          <div class="expired-banner" id="expiredBanner" role="alert">
+            <strong>检测到登录态已过期（退出码 1 · stage=expired）：</strong>
+            依据合规与人机协同边界，Skill 已自动中止实时采集，绝不尝试绕过登录墙或安全验证。请在本机终端执行
+            <code>python skills/boss-job-radar/scripts/boss_radar.py login</code>
+            ，在弹出的可见 Chrome/Edge 窗口中手动扫码登录，成功后即可恢复采集。
+          </div>
+
+          <!-- 表格筛选与导出工具栏 -->
+          <div class="table-toolbar">
+            <div class="filter-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="onlyNewCheckbox" />
+                <span>仅看今日新增</span>
+              </label>
+              <select id="minSalarySelect" class="filter-select" aria-label="最低标准月薪筛选">
+                <option value="0">最低月薪：不限</option>
+                <option value="15">最低月薪 &gt;= 15K</option>
+                <option value="20">最低月薪 &gt;= 20K</option>
+                <option value="30">最低月薪 &gt;= 30K</option>
+                <option value="35">最低月薪 &gt;= 35K</option>
+              </select>
+              <span class="summary-pill" id="resultSummary">加载中...</span>
+            </div>
+            <div class="export-group">
+              <button type="button" class="btn btn-sm" id="copyMdBtn">复制 Markdown 表格</button>
+              <button type="button" class="btn btn-sm" id="exportCsvBtn">导出 CSV</button>
+              <button type="button" class="btn btn-sm" id="exportJsonBtn">导出 JSON</button>
+            </div>
+          </div>
+
+          <!-- 结构化岗位表格 -->
+          <div class="table-wrap">
+            <table class="job-table">
+              <thead>
+                <tr>
+                  <th>新增标记</th>
+                  <th>岗位名称</th>
+                  <th>公司与区域</th>
+                  <th>原始薪资 → 12 薪标准月薪</th>
+                  <th>3 项核心技能</th>
+                  <th>HR 活跃度 / 首次发现</th>
+                </tr>
+              </thead>
+              <tbody id="jobTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 多平台接入指南 -->
+    <section class="section" id="platforms">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Multi-Agent Integration</div>
+            <h2 class="section-title">多平台接入指南与每日定时推送</h2>
+            <p class="section-sub">遵循开放 <code>SKILL.md</code> 规范，一份代码无缝适配 4 大主流 AI Coding Agent。</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="tabs-bar" role="tablist" aria-label="Agent 平台切换">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-platform="orca">Orca 自动化</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-platform="claude">Claude Code</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-platform="codex">Codex</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-platform="antigravity">Antigravity</button>
+          </div>
+          <div class="tab-content" id="platformTabContent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 架构与合规边界 -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Architecture &amp; Compliance</div>
+            <h2 class="section-title">架构设计与合规人机协同边界</h2>
+            <p class="section-sub">自包含极简架构、双通道容错采集与严格零绕过合规准则。</p>
+          </div>
+        </div>
+
+        <div class="arch-grid">
+          <div class="card">
+            <h3>SKILL.md 目录结构</h3>
+            <p>采用渐进式披露设计，仅在命中求职监控意图时按需加载剧本与脚本，无 Web 框架与前端构建依赖。</p>
+            <pre class="tree-pre">skills/boss-job-radar/
+├── SKILL.md            # 触发规则与执行剧本
+└── scripts/
+    ├── boss_radar.py   # 统一 CLI 与三格式渲染
+    ├── boss_api.py     # 接口直连与会话缓存
+    ├── collector.py    # 浏览器兜底与 PUA 解码
+    ├── stealth.py      # 本机浏览器与冷却保护
+    ├── cleaner.py      # 12 薪折算与规则/LLM 清洗
+    ├── storage.py      # SQLite 去重与新增打标
+    └── city_codes.py   # 全国 122 城与区县回退</pre>
+          </div>
+
+          <div class="card">
+            <h3>双通道采集与清洗链路</h3>
+            <p>兼顾接口速度与页面兜底稳定性，默认零 API Key 即可稳定产出结构化岗位清单。</p>
+            <ul class="step-list">
+              <li class="step-item"><span class="step-num">01</span><div><strong>会话探活：</strong><code>check-session</code> 校验 <code>.session.json</code>（15min TTL），有效则返回退出码 <code>0</code>。</div></li>
+              <li class="step-item"><span class="step-num">02</span><div><strong>接口优先 + 浏览器兜底：</strong>先通过 <code>httpx</code> 直连搜索接口（约 1.6s），受限时回退本机 Chrome/Edge 卡片优先采集。</div></li>
+              <li class="step-item"><span class="step-num">03</span><div><strong>解码与 12 薪标准化：</strong>还原私有区字体薪资并做防脏正则校验，统一折算月薪/多薪/年薪/日薪。</div></li>
+              <li class="step-item"><span class="step-num">04</span><div><strong>SQLite 去重打标：</strong>按 <code>job_key</code> 保留首次发现时间，精准标注 <code>🆕 今日新增</code>。</div></li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>合规与人机协同原则</h3>
+            <p>严守平台认证机制与数据隐私底线，拒绝任何高风险对抗手段。</p>
+            <ul class="step-list">
+              <li class="step-item"><span class="step-num">A</span><div><strong>零验证码绕过：</strong>不集成任何滑块破解或自动打码能力，遇到安全验证一律暂停并提醒人工处理。</div></li>
+              <li class="step-item"><span class="step-num">B</span><div><strong>可见窗口手动登录：</strong><code>login</code> 命令仅拉起用户本机浏览器，由本人扫码授权后写入本地会话。</div></li>
+              <li class="step-item"><span class="step-num">C</span><div><strong>风控冷却保护：</strong>命中安全验证自动写入冷却状态（默认 1800s），避免短时间高频重试。</div></li>
+              <li class="step-item"><span class="step-num">D</span><div><strong>本地隔离存储：</strong>会话与数据库仅存于 <code>~/.boss-job-radar-skill</code>，并全量纳入 <code>.gitignore</code>。</div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>BOSS 岗位智能监控 Skill（<code>boss-job-radar-skill</code>）· MIT 开源协议 · 仅用于个人求职信息整理与公开招聘市场研究</div>
+      <div>
+        <a href="https://github.com/zyh1901519038-ops/boss-job-radar-skill" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        &nbsp;·&nbsp;
+        <a href="https://boss-job-radar.onrender.com" target="_blank" rel="noopener noreferrer">完整 Web 看板</a>
+        &nbsp;·&nbsp;
+        <a href="#sandbox" id="footerPrdLink">在线阅读 PRD</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 页内 PRD 阅读弹窗 -->
+  <div class="modal-backdrop" id="prdModal" role="dialog" aria-modal="true" aria-labelledby="prdModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="prdModalTitle">
+          <span>正式中文产品需求文档（PRD）</span>
+          <span class="badge badge-accent">README_PRD.md</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a class="btn btn-sm" href="https://github.com/zyh1901519038-ops/boss-job-radar-skill/blob/main/README_PRD.md" target="_blank" rel="noopener noreferrer">在 GitHub 查看原文</a>
+          <button type="button" class="btn btn-sm" id="closePrdBtn" aria-label="关闭弹窗">关闭 (Esc)</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <aside class="prd-toc" aria-label="PRD 章节目录">
+          <button type="button" class="prd-toc-btn active" data-target="prd-ch1">一、项目背景与定位</button>
+          <button type="button" class="prd-toc-btn" data-target="prd-ch2">二、目标用户与场景</button>
+          <button type="button" class="prd-toc-btn" data-target="prd-ch3">三、功能需求与 CLI 契约</button>
+          <button type="button" class="prd-toc-btn" data-target="prd-ch4">四、架构设计与数据链路</button>
+          <button type="button" class="prd-toc-btn" data-target="prd-ch5">五、工程难题与合规边界</button>
+          <button type="button" class="prd-toc-btn" data-target="prd-ch6">六、质量保障与演进路线</button>
+        </aside>
+        <article class="prd-content" id="prdContent">
+          <h2 id="prd-ch1">第一章：项目背景与定位</h2>
+          <p>求职者与行业研究者在日常追踪细分岗位（如 <code>全国 · AI 应用</code>）时，常面临重复刷岗效率低、薪资口径混乱（月薪/多薪/年薪/日薪混排）、无法自动区分今日新增以及重型看板部署成本高等痛点。</p>
+          <p>将核心能力封装为开放标准 <code>SKILL.md</code> Agent Skill，可实现<strong>零 Web 服务常驻、按需渐进式披露、自然语言驱动工作流</strong>，并与同源全栈看板 <code>boss-job-radar</code> 形成清晰互补：</p>
+          <table class="prd-table">
+            <thead>
+              <tr><th>对比维度</th><th>boss-job-radar-skill（本产品）</th><th>boss-job-radar（全栈 Web 看板）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>产品形态</td><td>开放标准 Agent Skill + 单入口 CLI</td><td>FastAPI + 可视化 Web 看板 + 内置调度器</td></tr>
+              <tr><td>运行依赖</td><td>极简 4 依赖（httpx / pydantic / playwright / patchright）</td><td>需启动后端服务与前端页面</td></tr>
+              <tr><td>核心交互</td><td>自然语言对话（4 大 Agent 平台）或 CLI 管道</td><td>图形化仪表盘筛选与看板浏览</td></tr>
+              <tr><td>自动化方式</td><td>复用 Orca Automation / 系统 cron 每日早报</td><td>依赖常驻调度进程</td></tr>
+            </tbody>
+          </table>
+
+          <h2 id="prd-ch2">第二章：目标用户与核心使用场景</h2>
+          <ul>
+            <li><strong>3 步零门槛上手</strong>：安装 Skill（<code>npx skills add zyh1901519038-ops/boss-job-radar-skill</code>） → 运行 <code>collect --demo</code> 零配置验通或执行 <code>login</code> 扫码建链 → CLI 或自然语言日常检索。</li>
+            <li><strong>核心场景覆盖</strong>：终端即时拉取 Markdown 表格、多 Agent 平台自然语言触发、SQLite 历史库离线二次筛选与导出、工作日 09:00 自动化增量早报推送（登录态过期自动降级提醒扫码）。</li>
+          </ul>
+
+          <h2 id="prd-ch3">第三章：功能需求与 CLI 契约</h2>
+          <p>统一入口 <code>python skills/boss-job-radar/scripts/boss_radar.py &lt;subcommand&gt;</code>，无需设置 <code>PYTHONPATH</code>：</p>
+          <table class="prd-table">
+            <thead>
+              <tr><th>子命令</th><th>职责与关键参数</th><th>退出码约定</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>collect</code></td><td>采集、12 薪标准化、清洗、去重入库并输出；支持 <code>--city</code>（默认全国）、<code>--keyword</code>（默认 AI 应用）、<code>--limit</code>（1-100）、<code>--format</code>（markdown/json/csv）、<code>--demo</code>、<code>--output</code></td><td><code>0</code> 成功；<code>1</code> 采集失败或验证超时</td></tr>
+              <tr><td><code>login</code></td><td>唤起本机持久化 Chrome/Edge 手动扫码登录并写入 <code>.session.json</code>；支持 <code>--wait</code>（默认 300s）</td><td><code>0</code> 登录成功；<code>1</code> 超时或失败</td></tr>
+              <tr><td><code>check-session</code></td><td>检查当前会话是否有效；支持 <code>--no-refresh</code>、<code>--format text|json</code></td><td><code>0</code> 有效；<code>1</code> 过期；<code>2</code> 跳过刷新</td></tr>
+              <tr><td><code>list</code> / <code>export</code></td><td>离线查询与导出 SQLite 历史库；支持 <code>--only-new</code>、<code>--min-salary</code>、<code>--skill</code>、<code>--sort</code></td><td><code>0</code> 成功</td></tr>
+              <tr><td><code>cities</code></td><td>查询内置全国 122 城标准编码；支持 <code>--query</code>、<code>--format table|json</code></td><td><code>0</code> 成功</td></tr>
+            </tbody>
+          </table>
+
+          <h2 id="prd-ch4">第四章：架构设计与核心数据链路</h2>
+          <ul>
+            <li><strong>SKILL.md 渐进式披露</strong>：通过标准 YAML frontmatter 精准命中求职监控意图，再按步骤引导 Agent 执行「探活 → 采集 → 标准化表格汇报」。</li>
+            <li><strong>双通道采集引擎</strong>：优先复用 <code>.session.json</code>（默认 900s TTL）纯 <code>httpx</code> 直连 <code>/wapi/zpgeek/search/joblist.json</code>（约 1.6s）；接口受限时自动降级本机 Chrome/Edge 持久化浏览器，执行卡片优先判定与温和滚动。</li>
+            <li><strong>12 薪标准化与清洗降级</strong>：自动折算普通月薪、13~36 薪多薪、W/万年薪与按 22 个工作日折算的日薪；默认零 API Key 规则引擎提炼 3 项核心技能与摘要，配置 <code>OPENAI_API_KEY</code> 后无缝升级大模型清洗。</li>
+            <li><strong>SQLite 去重与今日新增打标</strong>：基于稳定 <code>job_key</code> 执行 UPSERT，保留首次发现时间 <code>first_seen_at</code> 并精准标记 <code>🆕 今日新增</code>。</li>
+          </ul>
+
+          <h2 id="prd-ch5">第五章：工程难题、合规边界与技术复盘</h2>
+          <ul>
+            <li><strong>页面门槛与接口分层</strong>：未完善简历账号访问列表页易跳转引导页，而搜索接口在登录态有效时可直接返回结构化 JSON，据此实现接口直连优先架构。</li>
+            <li><strong>私有区图标字体薪资解码</strong>：映射 <code>U+E031</code> 起 10 个码位还原数字 0-9，清理无关 PUA 噪声字符，再以严格正则与防倒挂校验拦截乱码，避免脏数据入库。</li>
+            <li><strong>Windows Temp 权限隔离</strong>：将浏览器临时目录重定向至 <code>&lt;data_dir&gt;/.tmp</code>，并统一重配置 UTF-8 stdio，彻底消除跨平台编码与临时目录锁冲突。</li>
+            <li><strong>严格合规与人机协同</strong>：绝不绕过验证码、滑块或风控挑战；遇安全验证即暂停等待人工处理或进入 1800s 冷却周期；敏感会话文件本地隔离且全量 <code>.gitignore</code>。</li>
+          </ul>
+
+          <h2 id="prd-ch6">第六章：质量保障、验收指标与演进路线</h2>
+          <ul>
+            <li><strong>全离线单测与双平台 CI</strong>：覆盖 122 城与区县回退、5 类薪资折算与 PUA 解码、SQLite 跨日去重、三格式渲染、子进程端到端 CLI 与文档合规校验，在 Ubuntu + Windows 双平台自动运行 <code>ruff check</code> 与 <code>pytest -v</code>。</li>
+            <li><strong>后续演进</strong>：规划飞书/企微/钉钉每日新增摘要 Webhook 推送、轻量 MCP Server 互操作封装，以及基于本地 SQLite 历史快照的薪资分位数与技能词热度趋势分析。</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 内置常用城市编码（与 city_codes.py 保持一致）
+      const KNOWN_CITIES = {
+        "全国": "100010000",
+        "北京": "101010100",
+        "上海": "101020100",
+        "广州": "101280100",
+        "深圳": "101280600",
+        "杭州": "101210100",
+        "成都": "101270100",
+        "南京": "101190100",
+        "苏州": "101190400",
+        "武汉": "101200100",
+        "西安": "101110100",
+        "重庆": "101040100",
+        "天津": "101030100",
+        "厦门": "101230200",
+        "长沙": "101250100",
+        "宜宾": "101271100"
+      };
+
+      const BASE_SAMPLES = [
+        {
+          id: "demo0001",
+          titleTpl: "高级 {kw}开发工程师",
+          company: "星云智算科技",
+          city: "上海",
+          district: "浦东新区·张江",
+          rawSalary: "28-45K·15薪",
+          minK: 35.0,
+          maxK: 56.2,
+          salaryNote: "含15薪折算",
+          experience: "3-5年",
+          education: "本科",
+          skills: ["Python", "Agent", "RAG"],
+          active: "刚刚活跃",
+          firstSeen: "2026-12-11 09:02",
+          isNew: true
+        },
+        {
+          id: "demo0002",
+          titleTpl: "{kw}产品经理（Agent 方向）",
+          company: "凌境未来信息",
+          city: "北京",
+          district: "海淀区·中关村",
+          rawSalary: "25-40K·14薪",
+          minK: 29.2,
+          maxK: 46.7,
+          salaryNote: "含14薪折算",
+          experience: "3-5年",
+          education: "本科",
+          skills: ["AI产品", "Prompt工程", "Workflow"],
+          active: "在线",
+          firstSeen: "2026-12-11 09:02",
+          isNew: true
+        },
+        {
+          id: "demo0003",
+          titleTpl: "大模型应用架构师",
+          company: "云帆数科",
+          city: "深圳",
+          district: "南山区·科技园",
+          rawSalary: "42-60W/年",
+          minK: 35.0,
+          maxK: 50.0,
+          salaryNote: "年薪折算月薪",
+          experience: "5-10年",
+          education: "硕士",
+          skills: ["LangGraph", "微服务", "分布式系统"],
+          active: "今日活跃",
+          firstSeen: "2026-12-10 09:00",
+          isNew: false
+        },
+        {
+          id: "demo0004",
+          titleTpl: "{kw}全栈工程师",
+          company: "极光协作软件",
+          city: "杭州",
+          district: "余杭区·未来科技城",
+          rawSalary: "20-32K",
+          minK: 20.0,
+          maxK: 32.0,
+          salaryNote: "12薪标准口径",
+          experience: "1-3年",
+          education: "本科",
+          skills: ["TypeScript", "FastAPI", "React"],
+          active: "在线",
+          firstSeen: "2026-12-10 09:00",
+          isNew: false
+        },
+        {
+          id: "demo0005",
+          titleTpl: "AI 评测与数据工程实习生",
+          company: "启明智能研究院",
+          city: "南京",
+          district: "建邺区·河西",
+          rawSalary: "300-400元/天",
+          minK: 6.6,
+          maxK: 8.8,
+          salaryNote: "按22天日薪折算",
+          experience: "在校/应届",
+          education: "硕士",
+          skills: ["Python", "Eval", "数据分析"],
+          active: "本周活跃",
+          firstSeen: "2026-12-09 18:30",
+          isNew: false
+        },
+        {
+          id: "demo0006",
+          titleTpl: "企业级智能体解决方案专家",
+          company: "数联智造",
+          city: "苏州",
+          district: "工业园区·湖东",
+          rawSalary: "薪资面议",
+          minK: null,
+          maxK: null,
+          salaryNote: "薪资面议",
+          experience: "5-10年",
+          education: "本科",
+          skills: ["解决方案", "B端SaaS", "大模型落地"],
+          active: "今日活跃",
+          firstSeen: "2026-12-11 09:02",
+          isNew: true
+        }
+      ];
+
+      const EXTRA_INCREMENTAL = [
+        {
+          id: "demo0007",
+          titleTpl: "资深 {kw}多智能体研发工程师",
+          company: "玄机智联科技",
+          city: "上海",
+          district: "徐汇区·漕河泾",
+          rawSalary: "32-50K·16薪",
+          minK: 42.7,
+          maxK: 66.7,
+          salaryNote: "含16薪折算",
+          experience: "3-5年",
+          education: "硕士",
+          skills: ["Multi-Agent", "Python", "MCP"],
+          active: "刚刚活跃",
+          firstSeen: "2026-12-11 14:15",
+          isNew: true
+        },
+        {
+          id: "demo0008",
+          titleTpl: "{kw}前端与工作流工程师",
+          company: "光年协同软件",
+          city: "深圳",
+          district: "福田区·车公庙",
+          rawSalary: "22-35K·13薪",
+          minK: 23.8,
+          maxK: 37.9,
+          salaryNote: "含13薪折算",
+          experience: "3-5年",
+          education: "本科",
+          skills: ["React", "TypeScript", "AI工作流"],
+          active: "在线",
+          firstSeen: "2026-12-11 14:15",
+          isNew: true
+        }
+      ];
+
+      const PLATFORM_GUIDES = {
+        orca: {
+          leftTitle: "安装与自然语言触发（Orca）",
+          leftCode: `# 1. 一键安装到 Orca Skills 目录
+npx skills add zyh1901519038-ops/boss-job-radar-skill
+pip install -r requirements.txt
+
+# 2. 在 Orca 对话框直接输入自然语言：
+"用 boss-job-radar 查一下全国最新的 AI 应用岗位，
+ 按 12 薪折算后输出 Markdown 表格，标出今日新增。"`,
+          rightTitle: "每日 09:00 Orca Automation 定时早报",
+          rightCode: `# Orca Automation 触发规则：工作日 09:00 (0 9 * * 1-5)
+任务提示词：
+1. 调用 boss-job-radar Skill 执行 check-session；
+2. 若返回退出码 1（过期），仅提醒我运行 login 手动扫码并结束；
+3. 若会话有效，执行：
+   collect --city 全国 --keyword "AI 应用" --limit 30 --format markdown
+4. 仅汇总「🆕 今日新增」且标准月薪 >= 20K 的岗位推送早报。`
+        },
+        claude: {
+          leftTitle: "安装到 Claude Code Skills 目录",
+          leftCode: `# 方式一：npx 一键安装
+npx skills add zyh1901519038-ops/boss-job-radar-skill
+
+# 方式二：手动复制到 Claude Code 全局目录
+cp -r skills/boss-job-radar ~/.claude/skills/boss-job-radar
+pip install -r requirements.txt`,
+          rightTitle: "Claude Code 对话调用与定时脚本",
+          rightCode: `# 对话中直接触发：
+"请用 boss-job-radar 检查我的 BOSS 登录态，有效的话采集
+ 杭州 20 条 Agent 开发岗位并导出今日新增为 CSV。"
+
+# 配合 Linux/macOS crontab 每日推送：
+0 9 * * 1-5 python3 ~/.claude/skills/boss-job-radar/scripts/boss_radar.py \\
+  collect --city 全国 --keyword "AI 应用" --format markdown --output ~/boss-daily.md`
+        },
+        codex: {
+          leftTitle: "安装到 Codex（.agents 标准目录）",
+          leftCode: `# 遵循通用 .agents/skills 目录规范
+npx skills add zyh1901519038-ops/boss-job-radar-skill
+
+# 或放入当前项目 / 用户目录：
+mkdir -p ~/.agents/skills
+cp -r skills/boss-job-radar ~/.agents/skills/boss-job-radar`,
+          rightTitle: "Codex CLI 联动与离线二次筛选",
+          rightCode: `# 零网络体验完整流水线：
+python ~/.agents/skills/boss-job-radar/scripts/boss_radar.py \\
+  collect --demo --city 全国 --keyword "AI 应用" --format markdown
+
+# 从本地 SQLite 历史库筛选高薪新增岗位：
+python ~/.agents/skills/boss-job-radar/scripts/boss_radar.py \\
+  list --only-new --min-salary 25 --skill Python --sort salary_desc`
+        },
+        antigravity: {
+          leftTitle: "安装到 Antigravity 工作区",
+          leftCode: `# 一键添加 Skill 并安装 4 项轻量依赖
+npx skills add zyh1901519038-ops/boss-job-radar-skill
+pip install -r requirements.txt
+
+# 首次扫码登录（复用本机 Chrome / Edge）：
+python skills/boss-job-radar/scripts/boss_radar.py login`,
+          rightTitle: "Antigravity 对话与 Windows 任务计划",
+          rightCode: `# 对话中直接触发：
+"用 boss-job-radar 帮我抓取全国 AI 应用岗位，对比 12 薪后
+ 导出 JSON 文件，并列出高频核心技能。"
+
+# Windows 任务计划程序（工作日 09:00）：
+程序：python.exe
+参数：skills/boss-job-radar/scripts/boss_radar.py collect --city 全国 --keyword "AI 应用" --output %USERPROFILE%\\boss-daily.md`
+        }
+      };
+
+      let currentJobs = [];
+      let currentMeta = { city: "全国", cityCode: "100010000", isKnown: true, keyword: "AI 应用", scenario: "standard" };
+      let activeTimers = [];
+
+      const el = {
+        cityInput: document.getElementById("cityInput"),
+        keywordInput: document.getElementById("keywordInput"),
+        scenarioSelect: document.getElementById("scenarioSelect"),
+        runSkillBtn: document.getElementById("runSkillBtn"),
+        terminalBody: document.getElementById("terminalBody"),
+        terminalStatus: document.getElementById("terminalStatus"),
+        expiredBanner: document.getElementById("expiredBanner"),
+        onlyNewCheckbox: document.getElementById("onlyNewCheckbox"),
+        minSalarySelect: document.getElementById("minSalarySelect"),
+        resultSummary: document.getElementById("resultSummary"),
+        jobTableBody: document.getElementById("jobTableBody"),
+        copyInstallBtn: document.getElementById("copyInstallBtn"),
+        installCmd: document.getElementById("installCmd"),
+        copyMdBtn: document.getElementById("copyMdBtn"),
+        exportCsvBtn: document.getElementById("exportCsvBtn"),
+        exportJsonBtn: document.getElementById("exportJsonBtn"),
+        platformTabContent: document.getElementById("platformTabContent"),
+        prdModal: document.getElementById("prdModal"),
+        openPrdBtn: document.getElementById("openPrdBtn"),
+        footerPrdLink: document.getElementById("footerPrdLink"),
+        closePrdBtn: document.getElementById("closePrdBtn"),
+        prdContent: document.getElementById("prdContent"),
+        toast: document.getElementById("toast")
+      };
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toast.classList.remove("show"), 2200);
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg || "已复制到剪贴板");
+        } catch (_err) {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(successMsg || "已复制到剪贴板");
+        }
+      }
+
+      function resolveCityInfo(rawCity) {
+        const cleaned = (rawCity || "").trim().replace(/市$/, "") || "全国";
+        if (KNOWN_CITIES[cleaned]) {
+          return { name: cleaned, code: KNOWN_CITIES[cleaned], isKnown: true };
+        }
+        return { name: cleaned, code: "100010000", isKnown: false };
+      }
+
+      function buildSearchUrl(cityInfo, title) {
+        const query = cityInfo.isKnown ? title : `${cityInfo.name} ${title}`;
+        return `https://www.zhipin.com/web/geek/jobs?city=${encodeURIComponent(cityInfo.code)}&query=${encodeURIComponent(query)}`;
+      }
+
+      function buildDataset(cityInfo, keyword, scenario) {
+        const kw = (keyword || "").trim() || "AI 应用";
+        if (scenario === "expired") {
+          return [];
+        }
+        const source = scenario === "incremental"
+          ? [...EXTRA_INCREMENTAL, ...BASE_SAMPLES.map((item) => ({ ...item, isNew: false }))]
+          : BASE_SAMPLES;
+
+        return source.map((item) => {
+          const title = item.titleTpl.replace(/\{kw\}/g, kw);
+          const displayCity = cityInfo.name === "全国" ? item.city : cityInfo.name;
+          const displayDistrict = cityInfo.name === "全国" ? item.district : (cityInfo.isKnown ? "核心商务区" : `${cityInfo.name}联合检索`);
+          return {
+            ...item,
+            title,
+            city: displayCity,
+            district: displayDistrict,
+            url: buildSearchUrl(cityInfo, title)
+          };
+        });
+      }
+
+      function formatStdSalary(job) {
+        if (job.minK === null || job.maxK === null) return "薪资面议";
+        return `${job.minK.toFixed(1)}-${job.maxK.toFixed(1)}K/月`;
+      }
+
+      function getFilteredJobs() {
+        const onlyNew = el.onlyNewCheckbox.checked;
+        const minSal = Number(el.minSalarySelect.value || 0);
+        return currentJobs.filter((job) => {
+          if (onlyNew && !job.isNew) return false;
+          if (minSal > 0 && (job.minK === null || job.minK < minSal)) return false;
+          return true;
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderTable() {
+        const rows = getFilteredJobs();
+        const totalNew = currentJobs.filter((j) => j.isNew).length;
+
+        if (currentMeta.scenario === "expired") {
+          el.resultSummary.textContent = "等待重新登录（0 条结果）";
+          el.jobTableBody.innerHTML = '<tr><td colspan="6" class="empty-state">当前模拟登录态已过期，Skill 已暂停采集。请切换其他场景体验数据联动，或按上方提示执行 <code>login</code>。</td></tr>';
+          return;
+        }
+
+        el.resultSummary.textContent = `展示 ${rows.length} / ${currentJobs.length} 条 · 今日新增 ${totalNew} 条`;
+
+        if (rows.length === 0) {
+          el.jobTableBody.innerHTML = '<tr><td colspan="6" class="empty-state">当前筛选条件下暂无匹配岗位，可放宽最低月薪或取消「仅看今日新增」。</td></tr>';
+          return;
+        }
+
+        el.jobTableBody.innerHTML = rows.map((job) => {
+          const badgeHtml = job.isNew
+            ? '<span class="tag-new">🆕 今日新增</span>'
+            : '<span class="tag-old">历史</span>';
+          const stdSalary = formatStdSalary(job);
+          const rawLine = job.minK === null
+            ? escapeHtml(job.salaryNote)
+            : `原 ${escapeHtml(job.rawSalary)} · ${escapeHtml(job.salaryNote)}`;
+          const skillsHtml = job.skills.slice(0, 3).map((s) => `<span class="skill-chip">${escapeHtml(s)}</span>`).join("");
+
+          return `<tr>
+            <td>${badgeHtml}</td>
+            <td>
+              <a class="job-title-link" href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(job.title)} ↗</a>
+              <div class="job-meta-sub">${escapeHtml(job.experience)} / ${escapeHtml(job.education)}</div>
+            </td>
+            <td>
+              <div style="font-weight:500;">${escapeHtml(job.company)}</div>
+              <div class="job-meta-sub">${escapeHtml(job.city)} · ${escapeHtml(job.district)}</div>
+            </td>
+            <td>
+              <div class="salary-std">${escapeHtml(stdSalary)}</div>
+              <div class="salary-raw">${rawLine}</div>
+            </td>
+            <td><div class="skill-list">${skillsHtml}</div></td>
+            <td class="hr-cell">
+              <div>${escapeHtml(job.active)}</div>
+              <div class="hr-time">${escapeHtml(job.firstSeen)}</div>
+            </td>
+          </tr>`;
+        }).join("");
+      }
+
+      function clearTimers() {
+        activeTimers.forEach((id) => clearTimeout(id));
+        activeTimers = [];
+      }
+
+      function runSimulation(animate) {
+        clearTimers();
+        const cityInfo = resolveCityInfo(el.cityInput.value);
+        const keyword = (el.keywordInput.value || "").trim() || "AI 应用";
+        const scenario = el.scenarioSelect.value;
+
+        currentMeta = {
+          city: cityInfo.name,
+          cityCode: cityInfo.code,
+          isKnown: cityInfo.isKnown,
+          keyword,
+          scenario
+        };
+        currentJobs = buildDataset(cityInfo, keyword, scenario);
+        el.expiredBanner.classList.toggle("show", scenario === "expired");
+
+        const cityDesc = cityInfo.isKnown
+          ? `${cityInfo.name}（编码 ${cityInfo.code}）`
+          : `${cityInfo.name}（未内置编码 → 自动回退全国 100010000 联合检索）`;
+
+        let logs = [];
+        if (scenario === "expired") {
+          logs = [
+            { cls: "log-cmd", text: "$ python skills/boss-job-radar/scripts/boss_radar.py check-session" },
+            { cls: "log-muted", text: "[探活] 读取本地缓存 ~/.boss-job-radar-skill/.session.json ..." },
+            { cls: "log-warn", text: "[探活] 缓存 TTL 已超期，尝试访问 /wapi/zpgeek/search/joblist.json 校验会话..." },
+            { cls: "log-err", text: "[expired] BOSS 登录态已失效（code=35），退出码：1" },
+            { cls: "log-warn", text: "[合规保护] 已中止自动采集。请运行以下命令在可见浏览器窗口手动扫码登录：" },
+            { cls: "log-cmd", text: "$ python skills/boss-job-radar/scripts/boss_radar.py login" }
+          ];
+        } else if (scenario === "incremental") {
+          logs = [
+            { cls: "log-cmd", text: "$ python skills/boss-job-radar/scripts/boss_radar.py check-session" },
+            { cls: "log-ok", text: "[cached] 登录态有效（剩余 TTL 642s），退出码：0" },
+            { cls: "log-cmd", text: `$ python skills/boss-job-radar/scripts/boss_radar.py collect --city "${cityInfo.name}" --keyword "${keyword}" --limit 30 --format markdown` },
+            { cls: "log-info", text: `[采集] 目标范围：${cityDesc} · 关键词「${keyword}」` },
+            { cls: "log-info", text: "[采集] 通道一：复用 .session.json 直连搜索接口，返回 8 条候选岗位（耗时 1.48s）" },
+            { cls: "log-info", text: "[清洗] 薪资图标字体解码与 12 薪标准化完成（规则引擎提炼核心技能 8/8）" },
+            { cls: "log-ok", text: "[入库] SQLite job_key 去重完成：新增 2 条（🆕 今日新增），更新历史 6 条，退出码：0" }
+          ];
+        } else {
+          logs = [
+            { cls: "log-cmd", text: "$ python skills/boss-job-radar/scripts/boss_radar.py check-session" },
+            { cls: "log-ok", text: "[cached] 登录态有效（剩余 TTL 815s），退出码：0" },
+            { cls: "log-cmd", text: `$ python skills/boss-job-radar/scripts/boss_radar.py collect --city "${cityInfo.name}" --keyword "${keyword}" --limit 30 --format markdown` },
+            { cls: "log-info", text: `[采集] 目标范围：${cityDesc} · 关键词「${keyword}」` },
+            { cls: "log-info", text: "[采集] 通道一：复用 .session.json 直连 /wapi/zpgeek/search/joblist.json（耗时 1.62s）" },
+            { cls: "log-info", text: "[清洗] 已完成 PUA 薪资校验、12 薪折算（含 15 薪/14 薪/年薪/日薪）与 3 项核心技能提炼" },
+            { cls: "log-ok", text: "[入库] SQLite 去重打标完成：共 6 条（🆕 今日新增 3 条，历史更新 3 条），退出码：0" }
+          ];
+        }
+
+        el.terminalBody.innerHTML = "";
+        if (!animate) {
+          logs.forEach((line) => appendLog(line));
+          el.terminalStatus.textContent = scenario === "expired" ? "状态：退出码 1（需重新登录）" : "状态：执行完成（退出码 0）";
+          renderTable();
+          return;
+        }
+
+        el.terminalStatus.textContent = "状态：正在执行 Skill...";
+        logs.forEach((line, idx) => {
+          const timerId = setTimeout(() => {
+            appendLog(line);
+            if (idx === logs.length - 1) {
+              el.terminalStatus.textContent = scenario === "expired" ? "状态：退出码 1（需重新登录）" : "状态：执行完成（退出码 0）";
+              renderTable();
+            }
+          }, idx * 180);
+          activeTimers.push(timerId);
+        });
+      }
+
+      function appendLog(line) {
+        const div = document.createElement("div");
+        div.className = `log-line ${line.cls}`;
+        div.textContent = line.text;
+        el.terminalBody.appendChild(div);
+        el.terminalBody.scrollTop = el.terminalBody.scrollHeight;
+      }
+
+      // 导出功能：Markdown / CSV / JSON
+      function buildMarkdown(jobs) {
+        const lines = [
+          `## BOSS 直聘岗位雷达（${currentMeta.city} · ${currentMeta.keyword}）`,
+          "",
+          `- 检索条件：**${currentMeta.city}** · 关键词 **\`${currentMeta.keyword}\`** · 当前筛选 **${jobs.length}** 条`,
+          "",
+          "| 新增标记 | 岗位名称 | 公司与区域 | 薪资（12 薪标准 / 原始） | 经验 / 学历 | HR 活跃度 / 首次发现 | 核心技能 |",
+          "| --- | --- | --- | --- | --- | --- | --- |"
+        ];
+        jobs.forEach((j) => {
+          const badge = j.isNew ? "🆕 今日新增" : "历史";
+          const salary = j.minK === null ? "薪资面议" : `${formatStdSalary(j)}（原 ${j.rawSalary}）`;
+          lines.push(`| ${badge} | [${j.title}](${j.url}) | ${j.company}（${j.city}·${j.district}） | ${salary} | ${j.experience} / ${j.education} | ${j.active} / ${j.firstSeen} | ${j.skills.join(" / ")} |`);
+        });
+        return lines.join("\n");
+      }
+
+      function downloadBlob(content, mime, filename) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function csvEscape(val) {
+        const s = String(val == null ? "" : val);
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      el.copyMdBtn.addEventListener("click", () => {
+        const rows = getFilteredJobs();
+        if (!rows.length) return showToast("当前无岗位可复制");
+        copyText(buildMarkdown(rows), `已复制 ${rows.length} 条 Markdown 表格`);
+      });
+
+      el.exportCsvBtn.addEventListener("click", () => {
+        const rows = getFilteredJobs();
+        if (!rows.length) return showToast("当前无岗位可导出");
+        const header = ["今日新增", "岗位名称", "公司", "城市", "区域", "原始薪资", "标准月薪下限(K)", "标准月薪上限(K)", "薪资说明", "经验", "学历", "HR活跃度", "核心技能", "首次发现时间", "岗位链接"];
+        const lines = [header.map(csvEscape).join(",")];
+        rows.forEach((j) => {
+          lines.push([
+            j.isNew ? "是" : "否",
+            j.title,
+            j.company,
+            j.city,
+            j.district,
+            j.rawSalary,
+            j.minK == null ? "" : j.minK.toFixed(1),
+            j.maxK == null ? "" : j.maxK.toFixed(1),
+            j.salaryNote,
+            j.experience,
+            j.education,
+            j.active,
+            j.skills.join(" / "),
+            j.firstSeen,
+            j.url
+          ].map(csvEscape).join(","));
+        });
+        downloadBlob("\uFEFF" + lines.join("\n"), "text/csv;charset=utf-8", `boss-jobs-${currentMeta.city}.csv`);
+        showToast(`已导出 ${rows.length} 条 CSV 文件`);
+      });
+
+      el.exportJsonBtn.addEventListener("click", () => {
+        const rows = getFilteredJobs();
+        if (!rows.length) return showToast("当前无岗位可导出");
+        const payload = {
+          total: rows.length,
+          meta: {
+            city: currentMeta.city,
+            city_code: currentMeta.cityCode,
+            keyword: currentMeta.keyword,
+            mode: "sandbox"
+          },
+          items: rows
+        };
+        downloadBlob(JSON.stringify(payload, null, 2), "application/json;charset=utf-8", `boss-jobs-${currentMeta.city}.json`);
+        showToast(`已导出 ${rows.length} 条 JSON 文件`);
+      });
+
+      // 多平台 Tab 渲染
+      function renderPlatformTab(key) {
+        const cfg = PLATFORM_GUIDES[key] || PLATFORM_GUIDES.orca;
+        el.platformTabContent.innerHTML = `
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>${escapeHtml(cfg.leftTitle)}</span>
+              <button type="button" class="btn btn-sm" data-copy="left">复制</button>
+            </div>
+            <pre class="code-pre"><code>${escapeHtml(cfg.leftCode)}</code></pre>
+          </div>
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>${escapeHtml(cfg.rightTitle)}</span>
+              <button type="button" class="btn btn-sm" data-copy="right">复制</button>
+            </div>
+            <pre class="code-pre"><code>${escapeHtml(cfg.rightCode)}</code></pre>
+          </div>
+        `;
+        el.platformTabContent.querySelectorAll("[data-copy]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const code = btn.getAttribute("data-copy") === "left" ? cfg.leftCode : cfg.rightCode;
+            copyText(code, "已复制配置示例");
+          });
+        });
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          renderPlatformTab(btn.getAttribute("data-platform"));
+        });
+      });
+
+      // PRD 弹窗交互
+      function openPrdModal() {
+        el.prdModal.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+      function closePrdModal() {
+        el.prdModal.classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      el.openPrdBtn.addEventListener("click", openPrdModal);
+      el.footerPrdLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        openPrdModal();
+      });
+      el.closePrdBtn.addEventListener("click", closePrdModal);
+      el.prdModal.addEventListener("click", (e) => {
+        if (e.target === el.prdModal) closePrdModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && el.prdModal.classList.contains("open")) closePrdModal();
+      });
+
+      document.querySelectorAll(".prd-toc-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".prd-toc-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const target = document.getElementById(btn.getAttribute("data-target"));
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      // 绑定事件与初始化
+      el.copyInstallBtn.addEventListener("click", () => {
+        copyText(el.installCmd.textContent.trim(), "已复制安装命令");
+      });
+      el.runSkillBtn.addEventListener("click", () => runSimulation(true));
+      el.onlyNewCheckbox.addEventListener("change", renderTable);
+      el.minSalarySelect.addEventListener("change", renderTable);
+
+      renderPlatformTab("orca");
+      runSimulation(false);
+    })();
+  </script>
+</body>
+</html>

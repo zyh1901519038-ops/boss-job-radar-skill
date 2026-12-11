@@ -293,3 +293,42 @@ def test_skill_md_frontmatter_valid():
     assert "login" in content
     assert "collect" in content
     assert "合规" in content
+
+
+# ── 8. 中文 PRD 与公网交互展示页资产与隐私合规校验 ────────────────────────────
+
+
+def test_prd_and_showcase_page_exist_with_core_elements():
+    prd_path = REPO_ROOT / "README_PRD.md"
+    page_path = REPO_ROOT / "docs" / "index.html"
+    assert prd_path.is_file(), "缺少正式中文 PRD：README_PRD.md"
+    assert page_path.is_file(), "缺少公网交互展示页：docs/index.html"
+
+    prd_text = prd_path.read_text(encoding="utf-8")
+    for heading in ("第一章", "第二章", "第三章", "第四章", "第五章", "第六章"):
+        assert heading in prd_text
+
+    page_text = page_path.read_text(encoding="utf-8")
+    assert "BOSS 岗位智能监控 Skill" in page_text
+    assert "交互式 Agent Skill 演练台" in page_text
+    assert "npx skills add zyh1901519038-ops/boss-job-radar-skill" in page_text
+    assert "查看需求文档 (PRD)" in page_text
+
+
+def test_docs_and_prd_no_personal_privacy_leaks():
+    forbidden_patterns = (
+        re.compile(r"[A-Za-z]:\\" + "DSH", re.IGNORECASE),
+        re.compile(r"[A-Za-z]:\\Users\\\d{4,}", re.IGNORECASE),
+        re.compile("\u5468\u4eea\u5f18"),
+        re.compile("\u9ed8\u8ba4.*\u6210\u90fd"),
+        re.compile("\u6210\u90fd\u00b7\u5168\u6808"),
+    )
+    sensitive_digits = "190" + "15"
+    for rel in ("README.md", "README_PRD.md", "docs/index.html"):
+        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        # 剔除合法公开 GitHub 仓库账号前缀后再检查独立个人数字标识
+        sanitized = text.replace("zyh1901519038-ops", "")
+        assert sensitive_digits not in sanitized, f"{rel} 存在未脱敏的数字标识残留"
+        for pattern in forbidden_patterns:
+            assert pattern.search(text) is None, f"{rel} 命中禁止的隐私残留规则：{pattern.pattern}"
+

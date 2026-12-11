@@ -1,7 +1,11 @@
 # boss-job-radar-skill
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-%E4%BA%A4%E4%BA%92%E5%B1%95%E7%A4%BA%E9%A1%B5-2563eb.svg)](https://zyh1901519038-ops.github.io/boss-job-radar-skill/)
+[![PRD](https://img.shields.io/badge/PRD-%E4%B8%AD%E6%96%87%E9%9C%80%E6%B1%82%E6%96%87%E6%A1%A3-0f172a.svg)](README_PRD.md)
 [![CI](https://github.com/zyh1901519038-ops/boss-job-radar-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/zyh1901519038-ops/boss-job-radar-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> **在线交互演练台**：[https://zyh1901519038-ops.github.io/boss-job-radar-skill/](https://zyh1901519038-ops.github.io/boss-job-radar-skill/) ｜ **正式中文需求文档**：[README_PRD.md](README_PRD.md)
 
 面向 **Orca / Antigravity / Claude Code / Codex** 等 AI Coding Agent 的独立开源 **BOSS 直聘岗位雷达 Agent Skill**。
 
